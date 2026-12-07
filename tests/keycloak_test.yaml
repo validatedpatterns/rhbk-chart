@@ -1,0 +1,80 @@
+suite: Keycloak CR
+templates:
+  - templates/keycloak.yaml
+release:
+  name: release-test
+  namespace: keycloak
+tests:
+  - it: should render a Keycloak resource
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: apiVersion
+          value: k8s.keycloak.org/v2alpha1
+      - isKind:
+          of: Keycloak
+      - equal:
+          path: metadata.name
+          value: keycloak
+
+  - it: should use the release namespace
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: keycloak
+
+  - it: should include bootstrapAdmin when adminUser is enabled
+    asserts:
+      - equal:
+          path: spec.bootstrapAdmin.user.secret
+          value: keycloak-admin-user
+
+  - it: should not include bootstrapAdmin when adminUser is disabled
+    set:
+      keycloak:
+        adminUser:
+          enabled: false
+    asserts:
+      - notExists:
+          path: spec.bootstrapAdmin
+
+  - it: should use default hostname from clusterDomain
+    asserts:
+      - equal:
+          path: spec.hostname.hostname
+          value: keycloak.apps.example.com
+
+  - it: should use custom hostname when set
+    set:
+      keycloak:
+        ingress:
+          hostname: sso.custom.example.com
+    asserts:
+      - equal:
+          path: spec.hostname.hostname
+          value: sso.custom.example.com
+
+  - it: should use the configured TLS secret
+    asserts:
+      - equal:
+          path: spec.http.tlsSecret
+          value: keycloak-tls
+
+  - it: should not enable SPIFFE features by default
+    asserts:
+      - notExists:
+          path: spec.features
+
+  - it: should enable SPIFFE features when spiffeIdentityProvider is enabled
+    set:
+      keycloak:
+        spiffeIdentityProvider:
+          enabled: true
+    asserts:
+      - contains:
+          path: spec.features.enabled
+          content: spiffe
+      - contains:
+          path: spec.features.enabled
+          content: client-auth-federated

@@ -1,0 +1,72 @@
+suite: NetworkPolicies
+templates:
+  - templates/default-deny-network-policy.yaml
+  - templates/keycloak-service.yaml
+release:
+  name: release-test
+  namespace: keycloak
+tests:
+  - it: should not render default-deny policy when disabled
+    template: templates/default-deny-network-policy.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should render default-deny policy when enabled
+    template: templates/default-deny-network-policy.yaml
+    set:
+      defaultDenyNetworkPolicy:
+        enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: NetworkPolicy
+      - equal:
+          path: metadata.name
+          value: default-deny-in-namespace-keycloak
+      - contains:
+          path: spec.policyTypes
+          content: Ingress
+      - contains:
+          path: spec.policyTypes
+          content: Egress
+
+  - it: should render keycloak service when ingress and serviceServing are true
+    template: templates/keycloak-service.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Service
+      - equal:
+          path: metadata.name
+          value: keycloak-service-serving
+
+  - it: should not render keycloak service when ingress is disabled
+    template: templates/keycloak-service.yaml
+    set:
+      keycloak:
+        ingress:
+          enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should not render keycloak service when serviceServing is false
+    template: templates/keycloak-service.yaml
+    set:
+      keycloak:
+        tls:
+          secret: keycloak-tls
+          serviceServing: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should annotate keycloak service with TLS secret
+    template: templates/keycloak-service.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations["service.beta.openshift.io/serving-cert-secret-name"]
+          value: "keycloak-tls"
