@@ -12,16 +12,15 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Run helm lint over the chart
+  helm-unittest:
+    name: Run helm unit tests
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Run make helmlint
+      - name: Run helm unittest
         run: |
           make helm-unittest
